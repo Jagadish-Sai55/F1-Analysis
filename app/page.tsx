@@ -79,12 +79,12 @@ export default function Home() {
         {/* Centered Title Block */}
         <section className="flex flex-col items-center pt-8 pb-10 text-center sm:pt-12 sm:pb-12">
           <TextReveal immediate delay={80}>
-            <h1 className="font-sans text-5xl font-black leading-[0.95] tracking-tight text-white uppercase sm:text-7xl md:text-[84px]">
+            <h1 className="font-sans text-4xl font-black leading-[0.95] tracking-tight text-white uppercase sm:text-7xl md:text-[84px] 2xl:text-[96px]">
               F1 ANALYSIS
             </h1>
           </TextReveal>
           <TextReveal immediate delay={180}>
-            <p className="mt-2 font-sans text-base font-bold tracking-[0.04em] text-white uppercase sm:text-2xl md:text-[28px]">
+            <p className="mt-2 font-sans text-sm font-bold tracking-[0.04em] text-white uppercase sm:text-2xl md:text-[28px]">
               BEYOND THE LIMIT. INTO THE DATA
             </p>
           </TextReveal>
@@ -103,8 +103,8 @@ export default function Home() {
           </TextReveal>
         </section>
 
-        {/* Sub-header Row above Track Container (aligned with inner frame) */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 pl-[calc(7.2%+0.25rem)] max-sm:pl-0">
+        {/* Sub-header Row above Track Container (aligned with inner frame on lg+) */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 lg:pl-[calc(7.2%+0.25rem)]">
           <TextReveal immediate delay={420}>
             <div className="inline-flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-[#E11D0E] shadow-[0_0_8px_#E11D0E]" />

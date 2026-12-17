@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   SESSION_COOKIE_NAME,
   checkRateLimit,
-  readUsers,
+  ensureConfiguredAdmin,
+  findUserByEmail,
+  isDatabaseError,
+  normalizeEmail,
   signSessionToken,
   toSafeUser,
   verifyPassword,
@@ -17,26 +20,44 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let body: {
+    email?: string;
+    password?: string;
+    rememberMe?: boolean;
+  };
   try {
-    const body = (await req.json()) as {
+    body = (await req.json()) as {
       email?: string;
       password?: string;
       rememberMe?: boolean;
     };
-    const email = (body.email || "").trim().toLowerCase();
-    const password = body.password || "";
-    const rememberMe = Boolean(body.rememberMe);
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON payload." },
+      { status: 400 }
+    );
+  }
 
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: "Email and password are required." },
-        { status: 400 }
-      );
-    }
+  const email = normalizeEmail(body.email || "");
+  const password = body.password || "";
+  const rememberMe = Boolean(body.rememberMe);
 
-    const users = readUsers();
-    const user = users.find((u) => u.email.toLowerCase() === email);
-    if (!user || !user.passwordHash || !verifyPassword(password, user.passwordHash)) {
+  if (!email || !password) {
+    return NextResponse.json(
+      { error: "Email and password are required." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    await ensureConfiguredAdmin();
+    const user = await findUserByEmail(email);
+
+    if (
+      !user ||
+      !user.passwordHash ||
+      !verifyPassword(password, user.passwordHash)
+    ) {
       return NextResponse.json(
         { error: "Invalid email address or password." },
         { status: 401 }
@@ -55,10 +76,21 @@ export async function POST(req: NextRequest) {
       maxAge: ttlDays * 24 * 60 * 60,
     });
     return res;
-  } catch {
+  } catch (err) {
+    if (isDatabaseError(err)) {
+      console.error("[auth-login] Database error:", err.message);
+      return NextResponse.json(
+        { error: "Authentication service is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    console.error(
+      "[auth-login] Unexpected login error:",
+      err instanceof Error ? err.message : "Unknown error"
+    );
     return NextResponse.json(
-      { error: "Invalid login request." },
-      { status: 400 }
+      { error: "Unable to complete sign in right now." },
+      { status: 500 }
     );
   }
 }

@@ -245,17 +245,17 @@ export default function TeamsDriversSection() {
 
                 {/* Team Name & Power Unit */}
                 <div className="relative z-10 flex w-full items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <TeamLogo
                       teamId={item.id}
                       accent={item.accent}
                       className="h-7 w-10 shrink-0"
                     />
-                    <h3 className="font-sans text-lg font-black tracking-tight text-white uppercase sm:text-xl">
+                    <h3 className="truncate font-sans text-base font-black tracking-tight text-white uppercase sm:text-xl">
                       {item.name}
                     </h3>
                   </div>
-                  <span className="font-sans text-[10px] font-semibold tracking-[0.14em] text-white/45 uppercase">
+                  <span className="shrink-0 font-sans text-[10px] font-semibold tracking-[0.14em] text-white/45 uppercase">
                     {item.powerUnit}
                   </span>
                 </div>
@@ -388,7 +388,7 @@ export default function TeamsDriversSection() {
                 }}
               >
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                  <div className="flex items-start gap-5">
+                  <div className="flex flex-col items-start gap-4 sm:flex-row sm:gap-5">
                     <div className="flex h-16 w-20 shrink-0 items-center justify-center">
                       <TeamLogo
                         teamId={selectedTeam.id}

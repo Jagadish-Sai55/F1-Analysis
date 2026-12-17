@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   }
 
   const redirectUri = `${origin}/api/auth/google/callback`;
-  const state = crypto.randomBytes(16).toString("hex");
+  const state = crypto.randomBytes(24).toString("hex");
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
   res.cookies.set("f1_oauth_state", state, {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 600,
   });

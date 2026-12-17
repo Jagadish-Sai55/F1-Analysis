@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, isDatabaseError } from "@/lib/auth";
 import { callMlService } from "@/lib/ml-client";
 
 export async function POST(req: NextRequest) {
-  const user = await getSessionUser();
+  let user;
+  try {
+    user = await getSessionUser();
+  } catch (err) {
+    if (isDatabaseError(err)) {
+      return NextResponse.json(
+        { error: "Authentication service is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    throw err;
+  }
   if (!user) {
     return NextResponse.json(
       { error: "Please log in to sync and retrain models." },

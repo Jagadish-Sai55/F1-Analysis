@@ -1,14 +1,15 @@
-import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
+  DuplicateEmailError,
   SESSION_COOKIE_NAME,
   checkRateLimit,
+  createUser,
+  findUserByEmail,
   hashPassword,
-  readUsers,
+  isDatabaseError,
+  normalizeEmail,
   signSessionToken,
   toSafeUser,
-  writeUsers,
-  type UserRecord,
 } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
@@ -20,8 +21,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let body: {
+    name?: string;
+    email?: string;
+    password?: string;
+    favoriteTeam?: string;
+    favoriteDriver?: string;
+    favoriteCircuit?: string;
+  };
   try {
-    const body = (await req.json()) as {
+    body = (await req.json()) as {
       name?: string;
       email?: string;
       password?: string;
@@ -29,49 +38,55 @@ export async function POST(req: NextRequest) {
       favoriteDriver?: string;
       favoriteCircuit?: string;
     };
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON payload." },
+      { status: 400 }
+    );
+  }
 
-    const name = (body.name || "").trim();
-    const email = (body.email || "").trim().toLowerCase();
-    const password = body.password || "";
-    const favoriteTeam = (body.favoriteTeam || "McLaren Formula 1 Team").trim();
-    const favoriteDriver = (body.favoriteDriver || "Lando Norris").trim();
-    const favoriteCircuit = (
-      body.favoriteCircuit || "Monza Circuit (Autodromo Nazionale Monza)"
-    ).trim();
+  const name = (body.name || "").trim();
+  const email = normalizeEmail(body.email || "");
+  const password = body.password || "";
+  const favoriteTeam = (body.favoriteTeam || "McLaren Formula 1 Team").trim();
+  const favoriteDriver = (body.favoriteDriver || "Lando Norris").trim();
+  const favoriteCircuit = (
+    body.favoriteCircuit || "Monza Circuit (Autodromo Nazionale Monza)"
+  ).trim();
 
-    if (!name || name.length < 2) {
-      return NextResponse.json(
-        { error: "Please enter your full name." },
-        { status: 400 }
-      );
-    }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json(
-        { error: "Please enter a valid email address." },
-        { status: 400 }
-      );
-    }
-    if (password.length < 6) {
-      return NextResponse.json(
-        { error: "Password must be at least 6 characters." },
-        { status: 400 }
-      );
-    }
+  if (!name || name.length < 2) {
+    return NextResponse.json(
+      { error: "Please enter your full name." },
+      { status: 400 }
+    );
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json(
+      { error: "Please enter a valid email address." },
+      { status: 400 }
+    );
+  }
+  if (password.length < 6) {
+    return NextResponse.json(
+      { error: "Password must be at least 6 characters." },
+      { status: 400 }
+    );
+  }
 
-    const users = readUsers();
-    if (users.some((u) => u.email.toLowerCase() === email)) {
+  try {
+    const existing = await findUserByEmail(email);
+    if (existing) {
       return NextResponse.json(
         { error: "An account with this email already exists." },
         { status: 409 }
       );
     }
 
-    const newUser: UserRecord = {
-      id: `usr-${crypto.randomUUID()}`,
+    const newUser = await createUser({
       name,
       email,
       passwordHash: hashPassword(password),
-      role: "user",
+      role: "user", // Never trust client-supplied role
       provider: "credentials",
       favoriteTeam,
       favoriteDriver,
@@ -79,10 +94,7 @@ export async function POST(req: NextRequest) {
       memberSince: String(new Date().getFullYear()),
       profileCompleted: true,
       predictionsCount: 0,
-    };
-
-    users.push(newUser);
-    writeUsers(users);
+    });
 
     const token = signSessionToken(newUser.id, newUser.role, 7);
     const res = NextResponse.json({ user: toSafeUser(newUser) }, { status: 201 });
@@ -94,10 +106,27 @@ export async function POST(req: NextRequest) {
       maxAge: 7 * 24 * 60 * 60,
     });
     return res;
-  } catch {
+  } catch (err) {
+    if (err instanceof DuplicateEmailError) {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 409 }
+      );
+    }
+    if (isDatabaseError(err)) {
+      console.error("[auth-signup] Database error:", err.message);
+      return NextResponse.json(
+        { error: "Registration service is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    console.error(
+      "[auth-signup] Unexpected error:",
+      err instanceof Error ? err.message : "Unknown error"
+    );
     return NextResponse.json(
-      { error: "Invalid signup request." },
-      { status: 400 }
+      { error: "Unable to create account right now." },
+      { status: 500 }
     );
   }
 }

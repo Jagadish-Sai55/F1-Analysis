@@ -1,58 +1,107 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  findUserById,
   getSessionUser,
+  isDatabaseError,
   readBookmarks,
-  readUsers,
   toSafeUser,
-  writeUsers,
+  updateUser,
 } from "@/lib/auth";
 
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user) {
+  try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ user: null, bookmarks: [] });
+    }
+    const bookmarks = await readBookmarks(user.id);
+    return NextResponse.json({ user, bookmarks });
+  } catch (err) {
+    if (isDatabaseError(err)) {
+      console.error("[auth-me] Database error:", err.message);
+      return NextResponse.json(
+        { user: null, bookmarks: [], error: "Database service unavailable." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ user: null, bookmarks: [] });
   }
-  const bookmarks = readBookmarks().filter((b) => b.userId === user.id);
-  return NextResponse.json({ user, bookmarks });
 }
 
 export async function PATCH(req: NextRequest) {
-  const sessionUser = await getSessionUser();
+  let sessionUser;
+  try {
+    sessionUser = await getSessionUser();
+  } catch (err) {
+    if (isDatabaseError(err)) {
+      return NextResponse.json(
+        { error: "Authentication service is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    throw err;
+  }
+
   if (!sessionUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  let body: {
+    name?: string;
+    favoriteTeam?: string;
+    favoriteDriver?: string;
+    favoriteCircuit?: string;
+  };
   try {
-    const body = (await req.json()) as {
+    body = (await req.json()) as {
       name?: string;
       favoriteTeam?: string;
       favoriteDriver?: string;
       favoriteCircuit?: string;
     };
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
 
-    const users = readUsers();
-    const idx = users.findIndex((u) => u.id === sessionUser.id);
-    if (idx === -1) {
+  try {
+    const existing = await findUserById(sessionUser.id);
+    if (!existing) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    if (body.name && body.name.trim().length >= 2) {
-      users[idx].name = body.name.trim();
-    }
-    if (body.favoriteTeam) {
-      users[idx].favoriteTeam = body.favoriteTeam.trim();
-    }
-    if (body.favoriteDriver) {
-      users[idx].favoriteDriver = body.favoriteDriver.trim();
-    }
-    if (body.favoriteCircuit) {
-      users[idx].favoriteCircuit = body.favoriteCircuit.trim();
-    }
-    users[idx].profileCompleted = true;
+    const updated = await updateUser(sessionUser.id, {
+      name: body.name && body.name.trim().length >= 2 ? body.name.trim() : existing.name,
+      favoriteTeam:
+        body.favoriteTeam !== undefined
+          ? body.favoriteTeam.trim()
+          : existing.favoriteTeam,
+      favoriteDriver:
+        body.favoriteDriver !== undefined
+          ? body.favoriteDriver.trim()
+          : existing.favoriteDriver,
+      favoriteCircuit:
+        body.favoriteCircuit !== undefined
+          ? body.favoriteCircuit.trim()
+          : existing.favoriteCircuit,
+      profileCompleted: true,
+    });
 
-    writeUsers(users);
-    return NextResponse.json({ user: toSafeUser(users[idx]) });
-  } catch {
-    return NextResponse.json({ error: "Failed to update profile" }, { status: 400 });
+    if (!updated) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ user: toSafeUser(updated) });
+  } catch (err) {
+    if (isDatabaseError(err)) {
+      console.error("[auth-me] Database error:", err.message);
+      return NextResponse.json(
+        { error: "Database service is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(
+      { error: "Failed to update profile" },
+      { status: 500 }
+    );
   }
 }

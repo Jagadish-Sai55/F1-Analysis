@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, isDatabaseError } from "@/lib/auth";
 import { callMlService } from "@/lib/ml-client";
 
 const ML_DATA_DIR = path.join(process.cwd(), "ml", "data");
@@ -22,27 +22,40 @@ function isAllowedFile(name: string): name is AllowedFile {
 }
 
 export async function GET() {
-  const admin = await getSessionUser();
-  if (!admin || admin.role !== "admin") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  try {
+    const admin = await getSessionUser();
+    if (!admin || admin.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
-  const files: Record<string, string> = {};
-  for (const fname of ALLOWED_FILES) {
-    const fpath = path.join(ML_DATA_DIR, fname);
-    files[fname] = fs.existsSync(fpath) ? fs.readFileSync(fpath, "utf-8") : "";
-  }
+    const files: Record<string, string> = {};
+    for (const fname of ALLOWED_FILES) {
+      const fpath = path.join(ML_DATA_DIR, fname);
+      files[fname] = fs.existsSync(fpath) ? fs.readFileSync(fpath, "utf-8") : "";
+    }
 
-  return NextResponse.json({ files });
+    return NextResponse.json({ files });
+  } catch (err) {
+    if (isDatabaseError(err)) {
+      return NextResponse.json(
+        { error: "Authentication service is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(
+      { error: "Failed to load parameters." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
-  const admin = await getSessionUser();
-  if (!admin || admin.role !== "admin") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
   try {
+    const admin = await getSessionUser();
+    if (!admin || admin.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     const body = (await req.json()) as {
       fileName?: string;
       content?: string;
@@ -61,7 +74,21 @@ export async function POST(req: NextRequest) {
     }
 
     const fpath = path.join(ML_DATA_DIR, fileName);
-    fs.writeFileSync(fpath, content, "utf-8");
+    try {
+      fs.writeFileSync(fpath, content, "utf-8");
+    } catch (fsErr) {
+      const code = (fsErr as NodeJS.ErrnoException)?.code;
+      if (code === "EROFS" || code === "EACCES" || code === "EPERM" || process.env.VERCEL === "1") {
+        return NextResponse.json(
+          {
+            error:
+              "ML CSV parameter files are read-only in Vercel serverless deployments. Update ml/data/*.csv in the repository or on the Render ML service.",
+          },
+          { status: 501 }
+        );
+      }
+      throw fsErr;
+    }
 
     let retrainResult = null;
     if (body.retrain) {
@@ -74,6 +101,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, fileName, retrainResult });
   } catch (err) {
+    if (isDatabaseError(err)) {
+      return NextResponse.json(
+        { error: "Authentication service is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       {
         error:

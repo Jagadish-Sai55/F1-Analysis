@@ -11,6 +11,7 @@ const OAUTH_ERRORS: Record<string, string> = {
   oauth_failed: "Google Sign-In was cancelled or failed verification.",
   oauth_token: "Could not exchange Google authorization code for a token.",
   oauth_email: "Google did not return a verified email address.",
+  oauth_db: "Authentication database is temporarily unavailable. Please try again later.",
   oauth_exception: "An unexpected error occurred during Google Sign-In.",
 };
 

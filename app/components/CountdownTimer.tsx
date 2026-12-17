@@ -46,19 +46,19 @@ export default function CountdownTimer({
   ];
 
   return (
-    <div className="flex items-baseline gap-3 sm:gap-4">
+    <div className="flex flex-wrap items-baseline gap-2 sm:gap-4">
       {units.map((u, idx) => (
-        <div key={u.label} className="flex items-baseline gap-3 sm:gap-4">
+        <div key={u.label} className="flex items-baseline gap-2 sm:gap-4">
           <div className="flex flex-col items-center">
-            <span className="font-mono text-3xl font-extrabold tracking-tight text-[#E11D0E] tabular-nums sm:text-4xl md:text-[42px]">
+            <span className="font-mono text-2xl font-extrabold tracking-tight text-[#E11D0E] tabular-nums sm:text-4xl md:text-[42px]">
               {u.value}
             </span>
-            <span className="mt-1 font-sans text-[10px] font-semibold tracking-[0.18em] text-white/65 uppercase">
+            <span className="mt-1 font-sans text-[9px] font-semibold tracking-[0.16em] text-white/65 uppercase sm:text-[10px] sm:tracking-[0.18em]">
               {u.label}
             </span>
           </div>
           {idx < units.length - 1 && (
-            <span className="font-mono text-2xl font-bold text-[#E11D0E]/60 sm:text-3xl">
+            <span className="font-mono text-xl font-bold text-[#E11D0E]/60 sm:text-3xl">
               :
             </span>
           )}

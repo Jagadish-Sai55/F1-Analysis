@@ -73,24 +73,24 @@ export default function NextRaceSection({
       aria-label="Track Analysis"
       className="relative flex w-full items-center justify-center overflow-hidden pb-8"
     >
-      {/* Main Container with Notched Rounded Red Frame */}
-      <div className="relative flex h-[620px] w-full overflow-hidden sm:h-[680px] md:h-[740px]">
-        {/* Layer 0: Dark Container Fill behind 3D canvas */}
+      {/* Main Container: Clean Red Card on Mobile/Tablet, Notched Rounded Red Frame on Desktop/TV */}
+      <div className="relative flex w-full flex-col overflow-hidden rounded-2xl border-2 border-[#E11D0E]/95 bg-[#070709]/85 lg:h-[740px] lg:flex-row lg:rounded-none lg:border-0 lg:bg-transparent 2xl:h-[800px]">
+        {/* Layer 0: Dark Container Fill behind 3D canvas (Desktop/TV) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 1000 600"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+          className="pointer-events-none absolute inset-0 z-0 hidden h-full w-full lg:block"
         >
           <path d={FRAME_PATH} fill="#070709" fillOpacity="0.82" />
         </svg>
 
-        {/* Layer 30: Crisp Red Notched Border ALWAYS on top of 3D canvas */}
+        {/* Layer 30: Crisp Red Notched Border ALWAYS on top of 3D canvas (Desktop/TV) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 1000 600"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+          className="pointer-events-none absolute inset-0 z-30 hidden h-full w-full lg:block"
         >
           <path
             d={FRAME_PATH}
@@ -102,8 +102,8 @@ export default function NextRaceSection({
           />
         </svg>
 
-        {/* Left Vertical Location Strip (stays strictly outside top-left notch) */}
-        <aside className="z-20 flex w-[7.2%] min-w-[68px] shrink-0 flex-col items-center justify-start pt-4">
+        {/* Left Vertical Location Strip (Desktop/TV only, stays strictly outside top-left notch) */}
+        <aside className="z-20 hidden w-[7.2%] min-w-[68px] shrink-0 flex-col items-center justify-start pt-4 lg:flex">
           <FadeReveal
             key={race ? `${race.season}-${race.round}-aside` : "aside-empty"}
             immediate
@@ -129,11 +129,11 @@ export default function NextRaceSection({
           </FadeReveal>
         </aside>
 
-        {/* Official Modern F1 Vector Logo (F + single 1) in bottom-left */}
-        <div className="pointer-events-none absolute bottom-5 left-7 z-30 sm:bottom-7 sm:left-10">
+        {/* Official Modern F1 Vector Logo (Desktop/TV absolute bottom-left) */}
+        <div className="pointer-events-none absolute bottom-7 left-10 z-30 hidden lg:block">
           <svg
             viewBox="0 0 100 28"
-            className="h-6 w-20 text-white sm:h-7 sm:w-24"
+            className="h-7 w-24 text-white"
             aria-label="Formula 1"
           >
             <path
@@ -148,15 +148,15 @@ export default function NextRaceSection({
           </svg>
         </div>
 
-        {/* Bottom-Right Next Race Arrow + Reset Button aligned strictly inside the bottom-right notch */}
+        {/* Bottom-Right Next Race Arrow + Reset Button (Desktop/TV inside bottom-right notch) */}
         {!loading && !error && race && (
-          <div className="absolute right-1.5 bottom-2 z-30 flex flex-col gap-2 sm:right-2 sm:bottom-2.5">
+          <div className="absolute right-2 bottom-2.5 z-30 hidden flex-col gap-2 lg:flex">
             <button
               type="button"
               onClick={onNextRace}
               title={`Next Grand Prix (${activeIndex + 1}/${races.length})`}
               aria-label={`Next Grand Prix (${activeIndex + 1} of ${races.length})`}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md bg-[#E11D0E] text-black shadow-lg transition-transform hover:scale-105 active:scale-95 sm:h-10 sm:w-10"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md bg-[#E11D0E] text-black shadow-lg transition-transform hover:scale-105 active:scale-95"
             >
               <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
                 <path
@@ -173,7 +173,7 @@ export default function NextRaceSection({
               onClick={() => setResetSignal((n) => n + 1)}
               title="Reset track view"
               aria-label="Reset track view"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md bg-[#E11D0E] text-black shadow-lg transition-transform hover:scale-105 active:scale-95 sm:h-10 sm:w-10"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md bg-[#E11D0E] text-black shadow-lg transition-transform hover:scale-105 active:scale-95"
             >
               <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
                 <path
@@ -189,43 +189,51 @@ export default function NextRaceSection({
         )}
 
         {/* Inner Content Area */}
-        <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-between py-6 pr-6 pl-5 sm:py-8 sm:pr-10 sm:pl-8">
+        <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-between p-5 sm:p-7 lg:py-8 lg:pr-10 lg:pl-8">
           {loading ? (
-            <div className="flex flex-1 items-center justify-center">
+            <div className="flex min-h-[260px] flex-1 items-center justify-center">
               <p className="font-sans text-sm tracking-[0.2em] text-[#E11D0E]/80 uppercase">
                 Fetching Live F1 Calendar...
               </p>
             </div>
           ) : error || !race ? (
-            <div className="flex flex-1 items-center justify-center">
+            <div className="flex min-h-[260px] flex-1 items-center justify-center">
               <p className="font-sans text-xl font-semibold tracking-[0.12em] text-[#E11D0E] uppercase">
                 Details can&apos;t be fetched
               </p>
             </div>
           ) : (
             <>
-              {/* Full-frame 3D GLB Track Model (z-10, behind z-30 border & z-20 text) */}
-              <div className="absolute inset-0 z-10">
-                <TrackModel3D glbUrl={race.glbUrl} resetSignal={resetSignal} />
+              {/* Mobile/Tablet Location Header (< lg) */}
+              <div className="mb-5 flex items-center justify-between gap-3 border-b border-white/10 pb-3.5 lg:hidden">
+                <div className="flex items-center gap-3 min-w-0">
+                  <CountryFlag code={race.countryCode} />
+                  <span className="truncate font-sans text-lg font-black tracking-[0.06em] text-white uppercase sm:text-2xl">
+                    {race.location}
+                  </span>
+                </div>
+                <span className="shrink-0 font-sans text-[10px] font-semibold tracking-[0.16em] text-white/55 uppercase">
+                  R{race.round} · {race.season}
+                </span>
               </div>
 
               {/* Top Row: Circuit Stats (Left) + Live Countdown (Right) */}
               <div
                 key={`${race.season}-${race.round}-stats`}
-                className="pointer-events-none relative z-20 flex flex-col justify-between gap-6 lg:flex-row lg:items-start"
+                className="relative z-20 flex flex-col justify-between gap-6 lg:pointer-events-none lg:flex-row lg:items-start"
               >
                 {/* Left Stats Grid */}
-                <div className="grid grid-cols-2 gap-x-8 gap-y-5 sm:flex sm:flex-wrap sm:items-start sm:gap-x-10 md:gap-x-14">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:flex-wrap sm:items-start sm:gap-x-10 md:gap-x-14">
                   {/* WHEN */}
                   <TextReveal immediate delay={60}>
                     <div>
                       <p className="font-sans text-[11px] font-semibold tracking-[0.16em] text-white/60 uppercase">
                         WHEN
                       </p>
-                      <p className="mt-1.5 font-sans text-4xl font-black leading-none tracking-tight text-[#E11D0E] sm:text-5xl">
+                      <p className="mt-1.5 font-sans text-3xl font-black leading-none tracking-tight text-[#E11D0E] sm:text-5xl">
                         {race.dateRange}
                       </p>
-                      <p className="mt-1 font-sans text-4xl font-black leading-none tracking-tight text-white sm:text-5xl">
+                      <p className="mt-1 font-sans text-3xl font-black leading-none tracking-tight text-white sm:text-5xl">
                         {race.monthShort}
                       </p>
                     </div>
@@ -238,9 +246,9 @@ export default function NextRaceSection({
                         <p className="font-sans text-[11px] font-semibold tracking-[0.16em] text-white/60 uppercase">
                           LENGTH
                         </p>
-                        <p className="mt-1.5 flex items-baseline gap-1.5 font-sans text-3xl font-black leading-none text-[#E11D0E] sm:text-4xl">
+                        <p className="mt-1.5 flex items-baseline gap-1.5 font-sans text-2xl font-black leading-none text-[#E11D0E] sm:text-4xl">
                           <span>{race.lengthKm ?? "—"}</span>
-                          <span className="text-sm font-extrabold text-white sm:text-base">
+                          <span className="text-xs font-extrabold text-white sm:text-base">
                             KM
                           </span>
                         </p>
@@ -251,7 +259,7 @@ export default function NextRaceSection({
                         <p className="font-sans text-[11px] font-semibold tracking-[0.16em] text-white/60 uppercase">
                           FIRST COMPETED
                         </p>
-                        <p className="mt-1.5 font-sans text-3xl font-black leading-none text-[#E11D0E] sm:text-4xl">
+                        <p className="mt-1.5 font-sans text-2xl font-black leading-none text-[#E11D0E] sm:text-4xl">
                           {race.firstCompeted ?? "—"}
                         </p>
                       </div>
@@ -259,15 +267,15 @@ export default function NextRaceSection({
                   </div>
 
                   {/* DISTANCE & LAPS */}
-                  <div className="flex flex-col gap-5">
+                  <div className="col-span-2 flex flex-row gap-8 sm:col-span-1 sm:flex-col sm:gap-5">
                     <TextReveal immediate delay={250}>
                       <div>
                         <p className="font-sans text-[11px] font-semibold tracking-[0.16em] text-white/60 uppercase">
                           DISTANCE
                         </p>
-                        <p className="mt-1.5 flex items-baseline gap-1.5 font-sans text-3xl font-black leading-none text-[#E11D0E] sm:text-4xl">
+                        <p className="mt-1.5 flex items-baseline gap-1.5 font-sans text-2xl font-black leading-none text-[#E11D0E] sm:text-4xl">
                           <span>{race.distanceKm ?? "—"}</span>
-                          <span className="text-sm font-extrabold text-white sm:text-base">
+                          <span className="text-xs font-extrabold text-white sm:text-base">
                             KM
                           </span>
                         </p>
@@ -278,7 +286,7 @@ export default function NextRaceSection({
                         <p className="font-sans text-[11px] font-semibold tracking-[0.16em] text-white/60 uppercase">
                           LAPS
                         </p>
-                        <p className="mt-1.5 font-sans text-3xl font-black leading-none text-[#E11D0E] sm:text-4xl">
+                        <p className="mt-1.5 font-sans text-2xl font-black leading-none text-[#E11D0E] sm:text-4xl">
                           {race.laps ?? "—"}
                         </p>
                       </div>
@@ -287,7 +295,7 @@ export default function NextRaceSection({
                 </div>
 
                 {/* Right: Live Running Countdown Timer */}
-                <div className="flex shrink-0 flex-col items-start lg:items-end">
+                <div className="flex min-w-0 shrink-0 flex-col items-start lg:items-end">
                   <TextReveal immediate delay={120}>
                     <p className="font-sans text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase">
                       {race.isFinished ? "COMPLETED GP" : "NEXT GP"} ·{" "}
@@ -295,7 +303,7 @@ export default function NextRaceSection({
                     </p>
                   </TextReveal>
                   <TextReveal immediate delay={190}>
-                    <h1 className="mt-1 font-sans text-xl font-extrabold tracking-wide text-white uppercase sm:text-2xl">
+                    <h1 className="mt-1 font-sans text-lg font-extrabold tracking-wide text-white uppercase sm:text-2xl">
                       {race.name}
                     </h1>
                   </TextReveal>
@@ -314,11 +322,71 @@ export default function NextRaceSection({
                 </div>
               </div>
 
-              {/* Center Spacer (3D model is rendered full-frame in z-10) */}
-              <div className="pointer-events-none flex-1 min-h-[260px] sm:min-h-[320px]" />
+              {/* 3D GLB Track Model: Dedicated viewport on Mobile/Tablet (< lg), Full-frame background on Desktop/TV (lg+) */}
+              <div className="relative mt-6 h-[250px] w-full overflow-hidden rounded-xl border border-white/10 bg-[#050507] sm:h-[320px] lg:absolute lg:inset-0 lg:z-10 lg:mt-0 lg:h-auto lg:rounded-none lg:border-0 lg:bg-transparent">
+                <TrackModel3D glbUrl={race.glbUrl} resetSignal={resetSignal} />
+              </div>
 
-              {/* Bottom Spacer for F1 Logo & Action Button */}
-              <div className="h-6" />
+              {/* Mobile/Tablet Bottom Bar: F1 Logo + Next Race / Reset Controls (< lg) */}
+              <div className="mt-5 flex items-center justify-between pt-2 lg:hidden">
+                <svg
+                  viewBox="0 0 100 28"
+                  className="h-6 w-20 text-white"
+                  aria-label="Formula 1"
+                >
+                  <path
+                    d="M0 26 L16 10 C20 6 25 4 32 4 L78 4 L70 11 L34 11 C29 11 26 12 23 15 L12 26 Z"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M16 26 L26 16 C28 14 31 13 35 13 L68 13 L61 19 L36 19 C33 19 31 20 29 22 L25 26 Z"
+                    fill="currentColor"
+                  />
+                  <path d="M82 4 L98 4 L76 26 L60 26 Z" fill="currentColor" />
+                </svg>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setResetSignal((n) => n + 1)}
+                    title="Reset track view"
+                    aria-label="Reset track view"
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-white/15 bg-[#121216] text-white transition-transform hover:border-[#E11D0E] active:scale-95"
+                  >
+                    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                      <path
+                        d="M4 10a6 6 0 1 0 1.76-4.24L4 7.5M4 3.5v4h4"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onNextRace}
+                    title={`Next Grand Prix (${activeIndex + 1}/${races.length})`}
+                    aria-label={`Next Grand Prix (${activeIndex + 1} of ${races.length})`}
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-[#E11D0E] px-4 font-sans text-xs font-bold tracking-wider text-black uppercase shadow-lg transition-transform hover:scale-105 active:scale-95"
+                  >
+                    <span>Next GP</span>
+                    <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                      <path
+                        d="M4.5 10h11m0 0-4.5-4.5M15.5 10 11 14.5"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              {/* Center & Bottom Spacers (Desktop/TV only) */}
+              <div className="pointer-events-none hidden flex-1 lg:block" />
+              <div className="hidden h-6 lg:block" />
             </>
           )}
         </div>
