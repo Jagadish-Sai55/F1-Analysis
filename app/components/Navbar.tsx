@@ -192,21 +192,29 @@ export default function Navbar() {
               </button>
             </>
           ) : (
-            <Link
-              href="/login"
-              className="hidden cursor-pointer items-center gap-2 rounded-md bg-[#FF1E0E] px-4 py-2 font-sans text-xs font-bold tracking-wider text-black uppercase transition-colors hover:bg-[#ff3b2e] sm:inline-flex sm:px-5 sm:py-2.5"
-            >
-              <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 shrink-0">
-                <path
-                  d="M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 7a6 6 0 0 1 12 0"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span>LOGIN</span>
-            </Link>
+            <div className="hidden items-center gap-2 sm:inline-flex">
+              <Link
+                href="/signup"
+                className="inline-flex cursor-pointer items-center rounded-md border border-white/15 bg-[#121216] px-4 py-2 font-sans text-xs font-bold tracking-wider text-white/90 uppercase transition-colors hover:border-white/35 hover:bg-[#191920] sm:py-2.5"
+              >
+                SIGN UP
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#FF1E0E] px-4 py-2 font-sans text-xs font-bold tracking-wider text-black uppercase transition-colors hover:bg-[#ff3b2e] sm:px-5 sm:py-2.5"
+              >
+                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 shrink-0">
+                  <path
+                    d="M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 7a6 6 0 0 1 12 0"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>LOGIN</span>
+              </Link>
+            </div>
           )}
 
           {/* Mobile / Tablet Hamburger Toggle (< lg) */}
@@ -375,13 +383,22 @@ export default function Navbar() {
                 </button>
               </>
             ) : (
-              <Link
-                href="/login"
-                onClick={() => setMenuOpenForPath(null)}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-[#FF1E0E] px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-black uppercase"
-              >
-                <span>LOGIN</span>
-              </Link>
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => setMenuOpenForPath(null)}
+                  className="flex w-full items-center justify-center gap-2 rounded-md bg-[#FF1E0E] px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-black uppercase"
+                >
+                  <span>LOGIN</span>
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={() => setMenuOpenForPath(null)}
+                  className="flex w-full items-center justify-center gap-2 rounded-md border border-white/15 bg-[#181920] px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-white uppercase"
+                >
+                  <span>SIGN UP</span>
+                </Link>
+              </div>
             )}
           </div>
         </nav>

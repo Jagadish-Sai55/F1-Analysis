@@ -83,13 +83,14 @@ def _team_id_slug(team_name: str) -> str:
 
 
 def _load_laps_and_features() -> tuple[pd.DataFrame, pd.DataFrame]:
-    if _CACHE["raw_laps"] is None:
+    if _CACHE["raw_laps"] is None or _CACHE["featured"] is None:
         laps_path = PROCESSED_DIR / "sessions_laps.parquet"
         if not laps_path.exists():
             raise FileNotFoundError(f"Missing processed telemetry at {laps_path}")
         raw_laps = pd.read_parquet(laps_path)
+        featured = build_feature_dataset(raw_laps)
         _CACHE["raw_laps"] = raw_laps
-        _CACHE["featured"] = build_feature_dataset(raw_laps)
+        _CACHE["featured"] = featured
     return _CACHE["raw_laps"], _CACHE["featured"]
 
 
@@ -148,27 +149,34 @@ def predict_gp_json(
         raise ValueError(f"Round {round_number} not found in {year} schedule.")
     match = matches.iloc[0]
 
-    gp_name = str(match["EventName"])
-    location = str(match["Location"])
-    country = str(match["Country"])
-    event_date = str(match["EventDate"])[:10]
+    gp_name = str(match.get("EventName") or f"Round {round_number} Grand Prix")
+    location = str(match.get("Location") or "")
+    country = str(match.get("Country") or "")
+    raw_event_date = match.get("EventDate")
+    event_date = (
+        str(raw_event_date)[:10]
+        if raw_event_date is not None and pd.notna(raw_event_date)
+        else f"{year}-06-01"
+    )
     sprint = bool(is_sprint_format(match.get("EventFormat", "conventional")))
 
     raw_laps, featured = _load_laps_and_features()
     target_codes = ["SQ", "S", "Q", "R"] if sprint else ["Q", "R"]
 
-    # Auto-sync newly completed sessions and retrain models when new data arrives
+    # Auto-sync newly completed sessions only when the event date is valid and not in the distant future
+    current_yr = pd.Timestamp.utcnow().year
     today_plus_3 = (pd.Timestamp.utcnow() + pd.Timedelta(days=3)).strftime("%Y-%m-%d")
-    if event_date <= today_plus_3:
+    if int(year) <= current_yr and event_date and event_date not in ("NaT", "None") and event_date <= today_plus_3:
         try:
             updated_laps, _ = refresh_weekend_sessions(
                 int(year), int(round_number), raw_laps, is_sprint=sprint
             )
             if len(updated_laps) > len(raw_laps):
-                featured = build_feature_dataset(updated_laps)
+                new_featured = build_feature_dataset(updated_laps)
                 _CACHE["raw_laps"] = updated_laps
-                _CACHE["featured"] = featured
+                _CACHE["featured"] = new_featured
                 raw_laps = updated_laps
+                featured = new_featured
                 if not featured.empty:
                     for code in target_codes:
                         _CACHE["bundles"][code] = train_session_bundle(featured, code, tune=False)

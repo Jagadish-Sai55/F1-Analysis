@@ -255,6 +255,11 @@ def build_inference_grid(
     allow_manual_weather: bool = True,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Construct leak-free inference rows for every active driver for the target GP and session."""
+    if raw_laps is None:
+        raw_laps = pd.DataFrame()
+    if featured_df is None:
+        featured_df = pd.DataFrame()
+
     circuit_row = match_circuit_row(event_name, location, country)
     circuit_key = (
         str(circuit_row["circuit_key"])

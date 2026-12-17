@@ -506,12 +506,17 @@ def explain_top_driver(
     row_X: pd.DataFrame,
     top_k: int = 5,
 ) -> list[tuple[str, float]]:
-    explainer = shap.TreeExplainer(bundle.models["lap_time_sec"])
-    shap_vals = explainer.shap_values(row_X[bundle.feature_cols].astype(float))
-    vals = shap_vals[0]
-    pairs = sorted(
-        zip(bundle.feature_cols, vals),
-        key=lambda x: abs(x[1]),
-        reverse=True,
-    )
-    return [(name, round(float(val), 4)) for name, val in pairs[:top_k]]
+    try:
+        explainer = shap.TreeExplainer(bundle.models["lap_time_sec"])
+        shap_vals = explainer.shap_values(row_X[bundle.feature_cols].astype(float))
+        if shap_vals is None or len(shap_vals) == 0:
+            return []
+        vals = shap_vals[0]
+        pairs = sorted(
+            zip(bundle.feature_cols, vals),
+            key=lambda x: abs(x[1]),
+            reverse=True,
+        )
+        return [(name, round(float(val), 4)) for name, val in pairs[:top_k]]
+    except Exception:
+        return []

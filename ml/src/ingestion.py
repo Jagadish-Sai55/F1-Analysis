@@ -149,6 +149,8 @@ def _fetch_f1calendar_schedule(year: int) -> Optional[pd.DataFrame]:
             return None
         rows = []
         for idx, race in enumerate(races, start=1):
+            if not isinstance(race, dict):
+                continue
             sessions = race.get("sessions") or {}
             gp_time = sessions.get("gp") or sessions.get("qualifying") or sessions.get("fp1")
             if not gp_time:
@@ -269,15 +271,18 @@ def fetch_open_meteo_weather(
             timeout=12,
         )
         resp.raise_for_status()
-        hourly = resp.json().get("hourly", {})
-        temps = hourly.get("temperature_2m", [])
+        hourly = (resp.json() or {}).get("hourly") or {}
+        temps = hourly.get("temperature_2m") or []
         if not temps:
             return None
         idx = slice(12, 17) if len(temps) >= 17 else slice(None)
         air_temp = float(np.nanmean(temps[idx]))
-        humidity = float(np.nanmean(hourly.get("relative_humidity_2m", [50.0])[idx]))
-        wind = float(np.nanmean(hourly.get("wind_speed_10m", [10.0])[idx]))
-        precip = float(np.nanmax(hourly.get("precipitation", [0.0])[idx]))
+        hum_list = hourly.get("relative_humidity_2m") or [50.0]
+        wind_list = hourly.get("wind_speed_10m") or [10.0]
+        precip_list = hourly.get("precipitation") or [0.0]
+        humidity = float(np.nanmean(hum_list[idx]))
+        wind = float(np.nanmean(wind_list[idx]))
+        precip = float(np.nanmax(precip_list[idx]))
         return {
             "air_temp": round(air_temp, 2),
             "track_temp": round(air_temp + (12.0 if precip < 0.2 else 3.0), 2),
