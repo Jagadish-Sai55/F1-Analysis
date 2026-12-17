@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -40,7 +41,36 @@ _CACHE: dict[str, Any] = {
     "featured": None,
     "bundles": {},
     "schedules": {},
+    "sync_attempted": set(),
+    "sync_lock": threading.Lock(),
 }
+
+
+def _trigger_background_sync(year: int, round_number: int, is_sprint: bool) -> None:
+    key = (int(year), int(round_number))
+    if key in _CACHE["sync_attempted"]:
+        return
+    _CACHE["sync_attempted"].add(key)
+
+    def _worker() -> None:
+        try:
+            with _CACHE["sync_lock"]:
+                raw_laps, _ = _load_laps_and_features()
+                updated_laps, _ = refresh_weekend_sessions(
+                    int(year), int(round_number), raw_laps, is_sprint=is_sprint
+                )
+                if len(updated_laps) > len(raw_laps):
+                    new_featured = build_feature_dataset(updated_laps)
+                    _CACHE["raw_laps"] = updated_laps
+                    _CACHE["featured"] = new_featured
+                    if not new_featured.empty:
+                        target_codes = ["SQ", "S", "Q", "R"] if is_sprint else ["Q", "R"]
+                        for code in target_codes:
+                            _CACHE["bundles"][code] = train_session_bundle(new_featured, code, tune=False)
+        except Exception:
+            pass
+
+    threading.Thread(target=_worker, daemon=True).start()
 
 
 def _safe_float(val: Any, default: float | None = None) -> float | None:
@@ -163,25 +193,11 @@ def predict_gp_json(
     raw_laps, featured = _load_laps_and_features()
     target_codes = ["SQ", "S", "Q", "R"] if sprint else ["Q", "R"]
 
-    # Auto-sync newly completed sessions only when the event date is valid and not in the distant future
+    # Trigger non-blocking background sync if the event date is past/imminent so /predict never times out
     current_yr = pd.Timestamp.utcnow().year
     today_plus_3 = (pd.Timestamp.utcnow() + pd.Timedelta(days=3)).strftime("%Y-%m-%d")
     if int(year) <= current_yr and event_date and event_date not in ("NaT", "None") and event_date <= today_plus_3:
-        try:
-            updated_laps, _ = refresh_weekend_sessions(
-                int(year), int(round_number), raw_laps, is_sprint=sprint
-            )
-            if len(updated_laps) > len(raw_laps):
-                new_featured = build_feature_dataset(updated_laps)
-                _CACHE["raw_laps"] = updated_laps
-                _CACHE["featured"] = new_featured
-                raw_laps = updated_laps
-                featured = new_featured
-                if not featured.empty:
-                    for code in target_codes:
-                        _CACHE["bundles"][code] = train_session_bundle(featured, code, tune=False)
-        except Exception:
-            pass
+        _trigger_background_sync(int(year), int(round_number), sprint)
 
     bundles = {code: _load_bundle(code) for code in target_codes}
 
@@ -459,7 +475,7 @@ def predict_gp_json(
 def get_performance_json(year: int) -> dict[str, Any]:
     raw_laps, _ = _load_laps_and_features()
 
-    # Auto-sync latest completed round for current/past seasons when new data is available
+    # Trigger non-blocking background sync for the latest completed round if needed
     current_yr = pd.Timestamp.utcnow().year
     if int(year) <= current_yr:
         try:
@@ -472,15 +488,7 @@ def get_performance_json(year: int) -> dict[str, Any]:
                     latest_row = past.iloc[-1]
                     rnd = int(latest_row["RoundNumber"])
                     sprint = bool(is_sprint_format(latest_row.get("EventFormat", "conventional")))
-                    updated_laps, _ = refresh_weekend_sessions(int(year), rnd, raw_laps, is_sprint=sprint)
-                    if len(updated_laps) > len(raw_laps):
-                        featured = build_feature_dataset(updated_laps)
-                        _CACHE["raw_laps"] = updated_laps
-                        _CACHE["featured"] = featured
-                        raw_laps = updated_laps
-                        if not featured.empty:
-                            for code in ("SQ", "S", "Q", "R"):
-                                _CACHE["bundles"][code] = train_session_bundle(featured, code, tune=False)
+                    _trigger_background_sync(int(year), rnd, sprint)
         except Exception:
             pass
 

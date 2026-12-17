@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, isDatabaseError } from "@/lib/auth";
 import { callMlService } from "@/lib/ml-client";
 
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   let user;
   try {

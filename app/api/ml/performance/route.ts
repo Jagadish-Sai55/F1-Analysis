@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callMlService } from "@/lib/ml-client";
 
+export const maxDuration = 60;
+
 export async function GET(req: NextRequest) {
   const year = Number(req.nextUrl.searchParams.get("year") || "2026");
   if (!Number.isInteger(year) || year < 2018 || year > 2035) {
