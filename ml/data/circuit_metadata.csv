@@ -1,0 +1,26 @@
+circuit_key,gp_name,country,lat,lon,altitude_m,power_sensitivity,downforce_sensitivity,tyre_stress,hardest_c_number
+bahrain,Bahrain Grand Prix,Bahrain,26.0325,50.5106,7,0.75,0.55,0.85,1
+jeddah,Saudi Arabian Grand Prix,Saudi Arabia,21.6319,39.1044,12,0.85,0.65,0.50,2
+albert_park,Australian Grand Prix,Australia,-37.8497,144.968,10,0.70,0.70,0.55,3
+suzuka,Japanese Grand Prix,Japan,34.8431,136.541,45,0.65,0.95,0.90,1
+shanghai,Chinese Grand Prix,China,31.3389,121.220,14,0.75,0.75,0.75,2
+miami,Miami Grand Prix,USA,25.9581,-80.2389,2,0.75,0.65,0.60,2
+imola,Emilia Romagna Grand Prix,Italy,44.3439,11.7167,37,0.60,0.80,0.65,3
+monaco,Monaco Grand Prix,Monaco,43.7347,7.4206,7,0.20,1.00,0.30,3
+montreal,Canadian Grand Prix,Canada,45.5000,-73.5228,13,0.80,0.55,0.50,3
+barcelona,Spanish Grand Prix,Spain,41.5700,2.2611,120,0.60,0.90,0.85,1
+spielberg,Austrian Grand Prix,Austria,47.2197,14.7647,677,0.85,0.60,0.65,3
+silverstone,British Grand Prix,United Kingdom,52.0786,-1.0169,153,0.70,0.95,0.90,1
+hungaroring,Hungarian Grand Prix,Hungary,47.5789,19.2486,265,0.40,0.95,0.75,3
+spa,Belgian Grand Prix,Belgium,50.4372,5.9714,401,0.95,0.75,0.80,2
+zandvoort,Dutch Grand Prix,Netherlands,52.3888,4.5409,4,0.45,0.95,0.85,1
+monza,Italian Grand Prix,Italy,45.6156,9.2811,162,1.00,0.30,0.50,3
+baku,Azerbaijan Grand Prix,Azerbaijan,40.3725,49.8533,-28,0.90,0.55,0.45,3
+singapore,Singapore Grand Prix,Singapore,1.2914,103.864,15,0.45,0.95,0.70,3
+austin,United States Grand Prix,USA,30.1328,-97.6411,160,0.70,0.80,0.80,2
+mexico_city,Mexico City Grand Prix,Mexico,19.4042,-99.0907,2238,0.85,0.95,0.60,3
+interlagos,São Paulo Grand Prix,Brazil,-23.7036,-46.6997,760,0.75,0.75,0.70,2
+las_vegas,Las Vegas Grand Prix,USA,36.1147,-115.173,610,0.95,0.40,0.45,3
+lusail,Qatar Grand Prix,Qatar,25.4900,51.4542,10,0.65,0.90,0.95,1
+yas_marina,Abu Dhabi Grand Prix,UAE,24.4672,54.6031,3,0.70,0.75,0.60,3
+madrid,Madrid Grand Prix,Spain,40.4655,-3.6165,670,0.70,0.75,0.65,3

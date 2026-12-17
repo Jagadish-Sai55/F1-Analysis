@@ -1,0 +1,11 @@
+year,era_id,aero_concept,ice_hp,electric_kw,electric_hp_equiv,total_hp,ice_electric_ratio,mgu_h_enabled,active_aero,fuel_flow_limit_kg_hr,min_car_weight_kg,tyre_rim_inches,notes
+2018,hybrid_2018_2021,high_downforce,785,120,161,946,0.830,1,0,100.0,733,13,Early Halo era high-downforce
+2019,hybrid_2018_2021,high_downforce,810,120,161,971,0.834,1,0,100.0,743,13,Simplified front wing
+2020,hybrid_2018_2021,high_downforce,835,120,161,996,0.838,1,0,100.0,746,13,Peak pre-floor-cut downforce
+2021,hybrid_2018_2021,floor_cut_downforce,845,120,161,1006,0.840,1,0,100.0,752,13,Rear floor cut and Z-floor
+2022,ground_effect_2022_2025,ground_effect,835,120,161,996,0.838,1,0,100.0,798,18,Ground effect reset and E10 fuel
+2023,ground_effect_2022_2025,ground_effect,845,120,161,1006,0.840,1,0,100.0,798,18,Raised floor edges 15mm
+2024,ground_effect_2022_2025,ground_effect,855,120,161,1016,0.842,1,0,100.0,798,18,Mature ground effect convergence
+2025,ground_effect_2022_2025,ground_effect,860,120,161,1021,0.842,1,0,100.0,800,18,Final ground effect season
+2026,active_aero_2026_plus,active_aero,540,350,469,1009,0.535,0,1,70.0,768,18,50/50 ICE-MGU-K split no MGU-H active aero
+2027,active_aero_2026_plus,active_aero,555,350,469,1024,0.542,0,1,70.0,768,18,Editable 2027 PU and aero spec

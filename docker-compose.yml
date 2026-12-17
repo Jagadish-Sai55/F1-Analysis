@@ -1,0 +1,27 @@
+services:
+  ml-api:
+    build:
+      context: ./ml
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ml/models:/app/models
+      - ./ml/data:/app/data
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+    ports:
+      - "3000:3000"
+    environment:
+      - ML_API_URL=http://ml-api:8000
+      - AUTH_SECRET=${AUTH_SECRET:-change-me-in-production-32-chars}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - ./data:/app/data
+      - ./ml/data:/app/ml/data
+    depends_on:
+      - ml-api
+    restart: unless-stopped
