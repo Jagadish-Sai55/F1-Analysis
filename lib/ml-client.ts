@@ -4,8 +4,27 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
+const DEFAULT_PROD_ML_API_URL = "https://f1-analysis-ml.onrender.com";
+const DEFAULT_DEV_ML_API_URL = "http://127.0.0.1:8000";
+
 const ML_SERVICE_DIR =
   process.env.ML_SERVICE_DIR || path.resolve(process.cwd(), "ml");
+
+function isDeployedRuntime(): boolean {
+  return (
+    process.env.NODE_ENV === "production" ||
+    Boolean(process.env.VERCEL) ||
+    Boolean(process.env.VERCEL_ENV)
+  );
+}
+
+function resolveMlApiBaseUrl(): string {
+  const configured = (process.env.ML_API_URL || "").trim().replace(/\/+$/, "");
+  if (configured) {
+    return configured;
+  }
+  return isDeployedRuntime() ? DEFAULT_PROD_ML_API_URL : DEFAULT_DEV_ML_API_URL;
+}
 
 async function runPythonCli(
   scriptPath: string,
@@ -37,23 +56,15 @@ async function runPythonCli(
 }
 
 /**
- * Calls the deployable FastAPI ML service (via ML_API_URL) and falls back
- * to the local Python CLI bridge in local development if FastAPI is not running.
+ * Calls the FastAPI ML service (Render in production via ML_API_URL, or local
+ * FastAPI in development). Never spawns Python in production/Vercel runtimes.
  */
 export async function callMlService<T>(
   endpoint: string,
   cliArgs: string[]
 ): Promise<T> {
-  const configuredUrl = (process.env.ML_API_URL || "").trim().replace(/\/+$/, "");
-  const isVercel = process.env.VERCEL === "1";
-
-  if (isVercel && !configuredUrl) {
-    throw new Error(
-      "ML_API_URL is not configured in Vercel environment variables."
-    );
-  }
-
-  const baseUrl = configuredUrl || "http://127.0.0.1:8000";
+  const baseUrl = resolveMlApiBaseUrl();
+  const endpointPath = endpoint.split("?")[0];
 
   try {
     const res = await fetch(`${baseUrl}${endpoint}`, {
@@ -64,6 +75,10 @@ export async function callMlService<T>(
       return (await res.json()) as T;
     }
     const errText = await res.text();
+    console.error("[ml-client] Remote ML API returned error", {
+      endpoint: endpointPath,
+      status: res.status,
+    });
     throw new Error(`ML API ${res.status}: ${errText}`);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -78,10 +93,14 @@ export async function callMlService<T>(
       throw err;
     }
 
-    // Vercel serverless functions do not have Python installed; never spawn python there.
-    if (isVercel) {
+    // Production/Vercel serverless functions must never spawn a local Python process.
+    if (isDeployedRuntime()) {
+      console.error("[ml-client] ML API unreachable in deployed runtime", {
+        endpoint: endpointPath,
+        reason: msg,
+      });
       throw new Error(
-        "ML API is temporarily unreachable or waking up. Please try again in a few seconds."
+        "ML prediction service is temporarily unreachable or waking up. Please try again in a few seconds."
       );
     }
 
