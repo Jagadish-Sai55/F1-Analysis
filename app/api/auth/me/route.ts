@@ -3,7 +3,6 @@ import {
   findUserById,
   getSessionUser,
   isDatabaseError,
-  readBookmarks,
   toSafeUser,
   updateUser,
 } from "@/lib/auth";
@@ -12,19 +11,18 @@ export async function GET() {
   try {
     const user = await getSessionUser();
     if (!user) {
-      return NextResponse.json({ user: null, bookmarks: [] });
+      return NextResponse.json({ user: null });
     }
-    const bookmarks = await readBookmarks(user.id);
-    return NextResponse.json({ user, bookmarks });
+    return NextResponse.json({ user });
   } catch (err) {
     if (isDatabaseError(err)) {
       console.error("[auth-me] Database error:", err.message);
       return NextResponse.json(
-        { user: null, bookmarks: [], error: "Database service unavailable." },
+        { user: null, error: "Database service unavailable." },
         { status: 503 }
       );
     }
-    return NextResponse.json({ user: null, bookmarks: [] });
+    return NextResponse.json({ user: null });
   }
 }
 

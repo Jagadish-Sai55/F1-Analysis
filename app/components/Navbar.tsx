@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { SafeUser } from "@/lib/auth";
 import BrandLogo from "./BrandLogo";
@@ -9,7 +9,6 @@ import { FadeReveal } from "./Reveal";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [user, setUser] = useState<SafeUser | null>(null);
   const [menuOpenForPath, setMenuOpenForPath] = useState<string | null>(null);
   const mobileMenuOpen = menuOpenForPath === pathname;
@@ -35,19 +34,10 @@ export default function Navbar() {
     }
   };
 
-  const handleLogout = async () => {
-    setMenuOpenForPath(null);
-    await fetch("/api/auth/logout", { method: "POST" });
-    setUser(null);
-    router.push("/");
-    router.refresh();
-  };
-
   const isHome = pathname === "/";
   const isPredict = pathname === "/predict";
   const isPerformance = pathname === "/performance";
   const isAdmin = pathname === "/admin";
-  const isProfile = pathname === "/profile";
 
   return (
     <FadeReveal immediate delay={0}>
@@ -160,63 +150,8 @@ export default function Navbar() {
           )}
         </nav>
 
-        {/* Right Action Area: Profile + LOG OUT / LOGIN + Mobile Menu Button */}
+        {/* Right Action Area: Mobile Menu Button */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {user ? (
-            <>
-              <Link
-                href="/profile"
-                className={`hidden items-center gap-2 rounded-lg border px-3 py-2 font-sans text-xs font-bold tracking-wider uppercase transition-colors sm:inline-flex sm:px-4 ${
-                  isProfile
-                    ? "border-[#FF1E0E]/60 bg-[#FF1E0E]/12 text-white"
-                    : "border-white/15 bg-[#121216] text-white/90 hover:border-white/35 hover:bg-[#191920]"
-                }`}
-              >
-                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 shrink-0 text-white/75">
-                  <path
-                    d="M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 7a6 6 0 0 1 12 0"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="max-w-[120px] truncate">{user.name}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="hidden cursor-pointer rounded-lg border border-[#FF1E0E]/55 bg-transparent px-3 py-2 font-sans text-xs font-bold tracking-wider text-[#FF1E0E] uppercase transition-colors hover:bg-[#FF1E0E] hover:text-white sm:inline-flex sm:px-4"
-              >
-                LOG OUT
-              </button>
-            </>
-          ) : (
-            <div className="hidden items-center gap-2 sm:inline-flex">
-              <Link
-                href="/signup"
-                className="inline-flex cursor-pointer items-center rounded-md border border-white/15 bg-[#121216] px-4 py-2 font-sans text-xs font-bold tracking-wider text-white/90 uppercase transition-colors hover:border-white/35 hover:bg-[#191920] sm:py-2.5"
-              >
-                SIGN UP
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#FF1E0E] px-4 py-2 font-sans text-xs font-bold tracking-wider text-black uppercase transition-colors hover:bg-[#ff3b2e] sm:px-5 sm:py-2.5"
-              >
-                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 shrink-0">
-                  <path
-                    d="M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 7a6 6 0 0 1 12 0"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>LOGIN</span>
-              </Link>
-            </div>
-          )}
-
           {/* Mobile / Tablet Hamburger Toggle (< lg) */}
           <button
             type="button"
@@ -362,45 +297,6 @@ export default function Navbar() {
               </Link>
             </>
           )}
-
-          {/* Auth Actions inside Mobile Menu for < sm screens */}
-          <div className="mt-2 flex flex-col gap-2 border-t border-white/10 pt-3 sm:hidden">
-            {user ? (
-              <>
-                <Link
-                  href="/profile"
-                  onClick={() => setMenuOpenForPath(null)}
-                  className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#181920] px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-white uppercase"
-                >
-                  <span>Profile ({user.name})</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full cursor-pointer rounded-lg border border-[#FF1E0E]/55 px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-[#FF1E0E] uppercase"
-                >
-                  LOG OUT
-                </button>
-              </>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link
-                  href="/login"
-                  onClick={() => setMenuOpenForPath(null)}
-                  className="flex w-full items-center justify-center gap-2 rounded-md bg-[#FF1E0E] px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-black uppercase"
-                >
-                  <span>LOGIN</span>
-                </Link>
-                <Link
-                  href="/signup"
-                  onClick={() => setMenuOpenForPath(null)}
-                  className="flex w-full items-center justify-center gap-2 rounded-md border border-white/15 bg-[#181920] px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-white uppercase"
-                >
-                  <span>SIGN UP</span>
-                </Link>
-              </div>
-            )}
-          </div>
         </nav>
       )}
     </FadeReveal>

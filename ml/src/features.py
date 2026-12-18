@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import numpy as np
 import pandas as pd
 
@@ -45,7 +46,8 @@ TEAM_CANONICAL_MAP = {
 }
 
 
-def load_team_rebrand_map() -> dict[str, str]:
+@functools.lru_cache(maxsize=4)
+def _cached_team_rebrand_map(mtime: float) -> dict[str, str]:
     mapping = dict(TEAM_CANONICAL_MAP)
     if TEAM_REBRANDS_CSV.exists():
         rb = pd.read_csv(TEAM_REBRANDS_CSV)
@@ -55,6 +57,11 @@ def load_team_rebrand_map() -> dict[str, str]:
             if old_n and can_n and old_n != "nan" and can_n != "nan":
                 mapping[old_n] = can_n
     return mapping
+
+
+def load_team_rebrand_map() -> dict[str, str]:
+    mtime = TEAM_REBRANDS_CSV.stat().st_mtime if TEAM_REBRANDS_CSV.exists() else 0.0
+    return _cached_team_rebrand_map(mtime)
 
 
 def canonical_team_name(team: str) -> str:
@@ -185,8 +192,10 @@ def build_feature_dataset(raw_laps: pd.DataFrame) -> pd.DataFrame:
     df = raw_laps.copy()
     df["year"] = df["year"].astype(int)
     df["round_number"] = df["round_number"].astype(int)
-    df["team_canonical"] = df["team"].map(canonical_team_name)
-    df["reg_era"] = df["year"].map(get_reg_era)
+    team_map = {t: canonical_team_name(t) for t in df["team"].dropna().unique()}
+    df["team_canonical"] = df["team"].map(team_map).fillna(df["team"])
+    era_map = {int(y): get_reg_era(int(y)) for y in df["year"].unique()}
+    df["reg_era"] = df["year"].map(era_map)
     if "weekend_format" not in df.columns:
         df["weekend_format"] = np.where(df["session_type"].isin(["SQ", "S"]), "sprint", "normal")
 

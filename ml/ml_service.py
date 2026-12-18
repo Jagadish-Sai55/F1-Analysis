@@ -581,6 +581,20 @@ app.add_middleware(
 )
 
 
+def _warmup_cache() -> None:
+    try:
+        _load_laps_and_features()
+        for code in ("Q", "R"):
+            _load_bundle(code)
+    except Exception:
+        pass
+
+
+@app.on_event("startup")
+def _on_startup():
+    threading.Thread(target=_warmup_cache, daemon=True).start()
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}

@@ -178,10 +178,10 @@ function AdminContent() {
               parameter controls and user management.
             </p>
             <Link
-              href="/login"
+              href="/"
               className="mt-6 inline-flex rounded-lg bg-[#FF1E0E] px-6 py-3 font-sans text-xs font-black tracking-wider text-white uppercase hover:bg-[#ff3b2e]"
             >
-              ADMIN SIGN IN
+              BACK TO HOME
             </Link>
           </div>
         ) : (
