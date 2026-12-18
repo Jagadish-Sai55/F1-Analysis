@@ -54,4 +54,31 @@ describe("ML Client Production Behavior", () => {
       /temporarily unreachable/i
     );
   });
+
+  it("retries once on 502 and never leaks raw HTML error pages", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.ML_API_URL = "https://f1-analysis-ml.onrender.com";
+
+    let attempts = 0;
+    globalThis.fetch = (async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return new Response("<!DOCTYPE html><html><title>502</title></html>", {
+          status: 502,
+          headers: { "content-type": "text/html" },
+        });
+      }
+      return new Response(JSON.stringify({ gpName: "Australian Grand Prix" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const data = await callMlService<{ gpName: string }>(
+      "/predict?year=2026&round=1",
+      ["predict", "2026", "1"]
+    );
+    assert.equal(attempts, 2);
+    assert.equal(data.gpName, "Australian Grand Prix");
+  });
 });
