@@ -685,6 +685,24 @@ export async function getSessionUser(): Promise<SafeUser | null> {
   const payload = verifySessionToken(token);
   if (!payload) return null;
 
+  if (payload.uid === "admin-env" && payload.role === "admin") {
+    const { email, defaultPass, name } = getAdminConfig();
+    if (!defaultPass) return null;
+    return {
+      id: "admin-env",
+      name,
+      email: email || "admin@local",
+      role: "admin",
+      provider: "credentials",
+      favoriteTeam: "",
+      favoriteDriver: "",
+      favoriteCircuit: "",
+      memberSince: String(new Date().getFullYear()),
+      profileCompleted: true,
+      predictionsCount: 0,
+    };
+  }
+
   // Always load the authoritative user & role from Supabase
   const found = await findUserById(payload.uid);
   return found ? toSafeUser(found) : null;

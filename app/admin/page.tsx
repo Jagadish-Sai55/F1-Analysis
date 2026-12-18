@@ -199,7 +199,7 @@ function AdminContent() {
                 </h1>
               </div>
 
-              <div className="flex gap-2.5">
+              <div className="flex flex-wrap gap-2.5">
                 <button
                   type="button"
                   onClick={() => router.replace("/admin?tab=parameters")}
@@ -221,6 +221,17 @@ function AdminContent() {
                   }`}
                 >
                   Users ({usersList.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await fetch("/api/admin/login", { method: "DELETE" });
+                    router.push("/");
+                    router.refresh();
+                  }}
+                  className="cursor-pointer rounded-lg border border-[#FF1E0E]/45 bg-transparent px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-[#FF1E0E] uppercase transition-colors hover:bg-[#FF1E0E] hover:text-white"
+                >
+                  Lock Admin
                 </button>
               </div>
             </div>
