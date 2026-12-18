@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import { FadeReveal, TextReveal } from "../components/Reveal";
 import { TeamLogo } from "../components/TeamVisuals";
@@ -64,7 +64,19 @@ function DeltaCell({ val }: { val: number | null }) {
 }
 
 export default function PerformancePage() {
+  const [currentYear, setCurrentYear] = useState(2026);
   const [yearInput, setYearInput] = useState("2026");
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const yr = Math.max(2026, new Date().getFullYear());
+      setCurrentYear(yr);
+      setYearInput(String(yr));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const quickYears = Array.from({ length: 5 }, (_, i) => currentYear - i);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<PerformanceResponse | null>(null);
@@ -169,7 +181,7 @@ export default function PerformancePage() {
 
             {/* Quick Year Chips */}
             <div className="flex flex-1 flex-wrap items-center gap-2">
-              {[2026, 2025, 2024, 2023, 2022].map((yr) => (
+              {quickYears.map((yr) => (
                 <button
                   key={yr}
                   type="button"

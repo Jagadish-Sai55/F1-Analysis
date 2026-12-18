@@ -129,6 +129,16 @@ const TEAM_ACCENTS: Record<string, string> = {
 
 export default function PredictPage() {
   const [yearInput, setYearInput] = useState("2026");
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const yr = Math.max(2026, new Date().getFullYear());
+      if (yr > 2026) {
+        setYearInput(String(yr));
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
   const [races, setRaces] = useState<ScheduleRace[]>([]);
   const [calendarAnnounced, setCalendarAnnounced] = useState(true);
   const [referenceYear, setReferenceYear] = useState<number | null>(null);
