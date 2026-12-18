@@ -178,10 +178,10 @@ function AdminContent() {
               parameter controls and user management.
             </p>
             <Link
-              href="/"
+              href="/login"
               className="mt-6 inline-flex rounded-lg bg-[#FF1E0E] px-6 py-3 font-sans text-xs font-black tracking-wider text-white uppercase hover:bg-[#ff3b2e]"
             >
-              BACK TO HOME
+              ADMIN SIGN IN
             </Link>
           </div>
         ) : (
@@ -199,7 +199,7 @@ function AdminContent() {
                 </h1>
               </div>
 
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex gap-2.5">
                 <button
                   type="button"
                   onClick={() => router.replace("/admin?tab=parameters")}
@@ -221,17 +221,6 @@ function AdminContent() {
                   }`}
                 >
                   Users ({usersList.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await fetch("/api/admin/login", { method: "DELETE" });
-                    router.push("/");
-                    router.refresh();
-                  }}
-                  className="cursor-pointer rounded-lg border border-[#FF1E0E]/45 bg-transparent px-4 py-2.5 font-sans text-xs font-bold tracking-wider text-[#FF1E0E] uppercase transition-colors hover:bg-[#FF1E0E] hover:text-white"
-                >
-                  Lock Admin
                 </button>
               </div>
             </div>

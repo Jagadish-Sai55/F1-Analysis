@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { HydratedTeam } from "@/app/api/teams-drivers/route";
 import CountryFlag from "../components/CountryFlag";
@@ -149,6 +150,9 @@ export default function PredictPage() {
   const [teamsData, setTeamsData] = useState<HydratedTeam[]>([]);
   const [predicting, setPredicting] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
+  const [bookmarkedKey, setBookmarkedKey] = useState<string | null>(null);
+  const [bookmarking, setBookmarking] = useState(false);
+  const [bookmarkLoginNotice, setBookmarkLoginNotice] = useState(false);
   const [result, setResult] = useState<PredictResponse | null>(null);
 
   // Optional custom weather inputs when live forecast is unavailable
@@ -302,6 +306,40 @@ export default function PredictPage() {
       );
     } finally {
       setPredicting(false);
+    }
+  };
+
+  const handleBookmark = async () => {
+    if (!result) return;
+    setBookmarking(true);
+    try {
+      const p1 = result.top3Overall?.[0];
+      const res = await fetch("/api/bookmarks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          year: result.year,
+          round: result.round,
+          gpName: result.gpName,
+          location: result.location,
+          eventDate: result.eventDate,
+          p1Driver: p1?.code || result.bestDriver.code,
+          p1Team: p1?.team || result.bestTeam.name,
+          p1LapTime: p1?.raceLapTime || "N/A",
+          q1LapTime: p1?.qualiLapTime || "N/A",
+          winProbPct: p1?.winProbPct ?? 0,
+        }),
+      });
+      if (res.status === 401) {
+        setBookmarkLoginNotice(true);
+        return;
+      }
+      if (res.ok) {
+        setBookmarkLoginNotice(false);
+        setBookmarkedKey(`${result.year}-${result.round}`);
+      }
+    } finally {
+      setBookmarking(false);
     }
   };
 
@@ -525,7 +563,41 @@ export default function PredictPage() {
                         ? "FP TELEMETRY LOADED"
                         : "PRE-WEEKEND ML FORECAST"}
                     </span>
+                    <button
+                      type="button"
+                      onClick={handleBookmark}
+                      disabled={bookmarking}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-0.5 font-sans text-[10px] font-bold tracking-[0.12em] uppercase transition-colors ${
+                        bookmarkedKey === `${result.year}-${result.round}`
+                          ? "border-amber-400/50 bg-amber-400/15 text-amber-300"
+                          : "border-white/20 bg-white/[0.05] text-white/85 hover:border-[#FF1E0E] hover:text-white"
+                      }`}
+                    >
+                      <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5">
+                        <path d="M5 3a2 2 0 0 0-2 2v12l7-3.5L17 17V5a2 2 0 0 0-2-2H5Z" />
+                      </svg>
+                      <span>
+                        {bookmarkedKey === `${result.year}-${result.round}`
+                          ? "BOOKMARKED"
+                          : bookmarking
+                            ? "SAVING..."
+                            : "BOOKMARK PREDICTION"}
+                      </span>
+                    </button>
                   </div>
+                  {bookmarkLoginNotice && (
+                    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#FF1E0E]/40 bg-[#FF1E0E]/10 px-3.5 py-2 text-xs text-white/90">
+                      <span>
+                        Please log in to bookmark predictions to your profile.
+                      </span>
+                      <Link
+                        href="/login"
+                        className="rounded bg-[#FF1E0E] px-3 py-1 font-sans text-[10px] font-black tracking-wider text-white uppercase hover:bg-[#ff3b2e]"
+                      >
+                        LOGIN
+                      </Link>
+                    </div>
+                  )}
                   <h2 className="mt-2.5 font-sans text-2xl font-black tracking-tight text-white uppercase sm:text-3xl">
                     {result.year} {result.gpName}
                   </h2>
